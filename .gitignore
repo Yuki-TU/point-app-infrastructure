@@ -1,0 +1,6 @@
+.superpowers/
+.terraform/
+*.tfstate
+*.tfstate.*
+.floci-data/
+ecspresso/*.log

@@ -1,0 +1,12 @@
+# Floci: AWS をローカルで再現するエミュレータ。http://localhost:4566 が AWS の API になる。
+services:
+  floci:
+    image: floci/floci:latest
+    ports:
+      - "4566:4566"
+    volumes:
+      # ECS / RDS は Floci が「本物の Docker コンテナ」として起動する。
+      # そのため Floci から Docker を操作できるよう、Docker ソケットを渡す。
+      - /var/run/docker.sock:/var/run/docker.sock
+      # 作ったリソースの状態を保存する場所（再起動しても残る）。消したいときは mise run floci:reset
+      - ./.floci-data:/app/data

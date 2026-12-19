@@ -1,0 +1,49 @@
+# mise: このリポジトリで使うツールのバージョン固定と、よく使うコマンド（タスク）の定義。
+# 使い方: `mise install` でツールを入れ、`mise run <タスク名>` で実行する。
+# ここでバージョンを固定する理由: 全員（と未来の自分）が同じ terraform / ecspresso で動かせるようにするため。
+
+[tools]
+terraform = "1.17.3"
+ecspresso = "2.8.9"
+awscli = "2.44"
+
+# ---- 環境変数 ----
+# Floci（ローカルの AWS エミュレータ）に向けるための設定。
+# AWS CLI / ecspresso はこの環境変数を見て、本物の AWS ではなく localhost:4566 に接続する。
+# 認証情報は何でもよい（Floci は検証しない）ので、ダミーの "test" を使う。
+[env]
+AWS_ENDPOINT_URL = "http://localhost:4566"
+AWS_ACCESS_KEY_ID = "test"
+AWS_SECRET_ACCESS_KEY = "test"
+AWS_DEFAULT_REGION = "ap-northeast-1"
+AWS_REGION = "ap-northeast-1"
+
+# ---- タスク ----
+[tasks."floci:up"]
+description = "Floci を起動し、API が応答するまで待つ"
+run = '''
+docker compose up -d
+echo "Floci の起動を待っています..."
+for i in $(seq 1 60); do
+  if aws sts get-caller-identity >/dev/null 2>&1; then
+    echo "Floci is ready (http://localhost:4566)"
+    exit 0
+  fi
+  sleep 1
+done
+echo "Floci が 60 秒以内に起動しませんでした。docker compose logs floci を確認してください" >&2
+exit 1
+'''
+
+[tasks."floci:down"]
+description = "Floci を停止する（データは .floci-data に残る）"
+run = "docker compose down"
+
+[tasks."floci:reset"]
+description = "Floci を停止し、保存データも消して作り直せる状態にする"
+run = '''
+docker compose down
+rm -rf .floci-data
+rm -f terraform/envs/local/terraform.tfstate terraform/envs/local/terraform.tfstate.backup
+echo "リセットしました。mise run floci:up から再開できます"
+'''
