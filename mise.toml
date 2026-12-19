@@ -36,14 +36,44 @@ exit 1
 '''
 
 [tasks."floci:down"]
-description = "Floci を停止する（データは .floci-data に残る）"
+description = "Floci を停止する（作ったリソースは消える。terraform の state も古くなるので floci:reset を使う）"
 run = "docker compose down"
 
 [tasks."floci:reset"]
-description = "Floci を停止し、保存データも消して作り直せる状態にする"
+description = "Floci を停止し、terraform の state も消して、真っさらな状態に戻す"
 run = '''
+# Floci は ECR のレジストリや Aurora(PostgreSQL) を「別の Docker コンテナ」として起動し、Floci を止めても
+# それらは残る。先に terraform destroy で自分のリソースを片付けてから Floci を止める。
+if [ -f terraform/envs/local/terraform.tfstate ] && aws sts get-caller-identity >/dev/null 2>&1; then
+  terraform -chdir=terraform/envs/local destroy -auto-approve || true
+fi
 docker compose down
-rm -rf .floci-data
 rm -f terraform/envs/local/terraform.tfstate terraform/envs/local/terraform.tfstate.backup
 echo "リセットしました。mise run floci:up から再開できます"
 '''
+
+# ---- ECR / ECS（ecspresso）----
+[tasks."image:push"]
+description = "nginx イメージを ECR に push する（IMAGE_TAG で版を指定。既定 1.27-alpine）"
+run = '''
+set -euo pipefail
+TAG="${IMAGE_TAG:-1.27-alpine}"
+REPO="$(terraform -chdir=terraform/envs/local output -raw ecr_repository_url)"
+docker pull "nginx:${TAG}"
+docker tag "nginx:${TAG}" "${REPO}:${TAG}"
+# ECR にログインしてから push する（Floci でも手順は実 AWS と同じ）。
+aws ecr get-login-password | docker login --username AWS --password-stdin "${REPO%%/*}"
+docker push "${REPO}:${TAG}"
+'''
+
+[tasks."ecs:diff"]
+description = "ecspresso: 現在の ECS と定義ファイルの差分を表示する"
+run = "ecspresso --config ecspresso/ecspresso.yml diff"
+
+[tasks."ecs:deploy"]
+description = "ecspresso: タスク定義とサービスをデプロイする"
+run = "ecspresso --config ecspresso/ecspresso.yml deploy"
+
+[tasks."ecs:status"]
+description = "ecspresso: サービスの状態を表示する"
+run = "ecspresso --config ecspresso/ecspresso.yml status"

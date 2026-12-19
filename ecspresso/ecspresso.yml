@@ -1,0 +1,21 @@
+# ecspresso の設定ファイル。ECS の「サービス」と「タスク定義」をコードで管理・デプロイするツール。
+# Terraform が作った土台（クラスタ・ALB・サブネット等）の値は、下の tfstate プラグインで
+# Terraform の state ファイルから直接読み取る。値をコピペしなくてよいので、ずれる心配がない。
+region: ap-northeast-1
+
+# クラスタ名は Terraform の "${name_prefix}-cluster"（terraform/envs/local）と一致させる。
+# ※ ecspresso v2 では、この設定ファイル最上部の項目に tfstate が使えない（v3 以降なら
+#    tfstate 関数でクラスタ名を参照できる）。サービス/タスク定義の中では tfstate が使える。
+cluster: point-app-local-cluster
+service: point-app-local
+service_definition: ecs-service-def.jsonnet
+task_definition: ecs-task-def.jsonnet
+
+# デプロイ完了（サービス安定）まで待つ最大時間。
+timeout: 10m
+
+plugins:
+  - name: tfstate
+    config:
+      # このファイルからの相対パス。terraform apply 後に作られる state を読む。
+      path: ../terraform/envs/local/terraform.tfstate
