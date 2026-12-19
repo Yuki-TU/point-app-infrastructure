@@ -93,6 +93,12 @@ resource "aws_vpc_security_group_ingress_rule" "from_alb" {
   from_port                    = var.container_port
   to_port                      = var.container_port
   referenced_security_group_id = var.alb_security_group_id
+
+  # 【Floci の挙動差を吸収】Floci はこの値を "000000000000/sg-xxxx"（アカウントID付き）の形で
+  # 読み返すため、毎回「差分あり」になってしまう。実 AWS では起きないので、実運用ではこの行は不要。
+  lifecycle {
+    ignore_changes = [referenced_security_group_id]
+  }
 }
 
 resource "aws_vpc_security_group_egress_rule" "all_out" {
