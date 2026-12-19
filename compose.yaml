@@ -1,0 +1,17 @@
+# Floci: AWS をローカルで再現するエミュレータ。http://localhost:4566 が AWS の API になる。
+services:
+  floci:
+    image: floci/floci:latest
+    ports:
+      - "4566:4566"
+      # ALB のリスナー(80番)。Floci は ALB のポートを自分の中で待ち受けるので、ホストに公開しないと
+      # curl で届かない。ホストの 80 番は特権ポートなので 8080 に割り当てる。
+      - "8080:80"
+    volumes:
+      # ECS / RDS は Floci が「本物の Docker コンテナ」として起動する。
+      # そのため Floci から Docker を操作できるよう、Docker ソケットを渡す。
+      - /var/run/docker.sock:/var/run/docker.sock
+    # Floci は既定で「メモリ上」にだけ状態を持つ（FLOCI_STORAGE_MODE=memory）。
+    # つまりコンテナを再起動・再作成すると、作ったリソースは全部消える。学習用には「いつでも真っさらに
+    # 戻せる」ので都合がよい。残したい場合は environment に FLOCI_STORAGE_MODE: hybrid を足し、
+    # ./.floci-data:/app/data をマウントする。ただし ECS のコンテナは残らないので、基本は使わない。
