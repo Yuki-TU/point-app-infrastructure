@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- 作業ブランチ: `feature/terraform-floci`。既存の `CloudFormation/` `Codepipeline/` は変更しない。
+- 作業ブランチ: `feature/terraform-floci`。既存の `CloudFormation/` `Codepipeline/` はユーザーの許可を得て削除済み（実装中に変更）。
 - Floci endpoint は `http://localhost:4566`、認証は `test`/`test`、リージョン `ap-northeast-1`。
 - AWS provider は `~> 6.0`、`required_version` を固定、`.terraform.lock.hcl` をコミットする。
 - 名前の接頭辞は `point-app-local`、全リソースに共通タグ（`Project=point-app`, `Env=local`, `ManagedBy=terraform`）。

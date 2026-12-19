@@ -17,7 +17,7 @@ pointapp のインフラを題材に、「ALB + ECS Fargate + Aurora + ECR」と
 ## 非ゴール
 - 実 AWS へのデプロイ、`prod` 環境の実体、CI/CD（CodePipeline）化。
 - pointapp 本体アプリの実行、Aurora への実接続（nginx は DB を使わない）。
-- 既存の `CloudFormation/` と `Codepipeline/` の変更（そのまま残す）。
+- 既存の `CloudFormation/` と `Codepipeline/` の維持（実装中にユーザーの許可を得て削除。履歴は Git に残る）。
 
 ## アンチゴール
 - Floci 専用のハックで書いたコードが、実 AWS では意味を変えてしまうこと。差分は provider の endpoint 設定と変数だけに閉じ込める。

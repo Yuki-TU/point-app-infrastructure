@@ -4,3 +4,4 @@
 *.tfstate.*
 ecspresso/*.log
 .floci-data/
+.DS_Store

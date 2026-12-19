@@ -45,6 +45,9 @@ run = '''
 # Floci は ECR のレジストリや Aurora(PostgreSQL) を「別の Docker コンテナ」として起動し、Floci を止めても
 # それらは残る。先に terraform destroy で自分のリソースを片付けてから Floci を止める。
 if [ -f terraform/envs/local/terraform.tfstate ] && aws sts get-caller-identity >/dev/null 2>&1; then
+  # ECS サービスは ecspresso が作ったもので Terraform の管理外。残っていると、タスクが VPC/サブネットを
+  # 使い続けて terraform destroy が終わらないので、先にサービスを削除する。
+  ecspresso --config ecspresso/ecspresso.yml delete --terminate --force || true
   terraform -chdir=terraform/envs/local destroy -auto-approve || true
 fi
 docker compose down
@@ -73,6 +76,10 @@ run = "ecspresso --config ecspresso/ecspresso.yml diff"
 [tasks."ecs:deploy"]
 description = "ecspresso: タスク定義とサービスをデプロイする"
 run = "ecspresso --config ecspresso/ecspresso.yml deploy"
+
+[tasks."ecs:delete"]
+description = "ecspresso: サービスを削除する（terraform destroy の前に必要）"
+run = "ecspresso --config ecspresso/ecspresso.yml delete --terminate --force"
 
 [tasks."ecs:status"]
 description = "ecspresso: サービスの状態を表示する"
