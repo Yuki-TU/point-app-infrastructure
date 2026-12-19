@@ -105,7 +105,7 @@ mise run floci:reset   # ecspresso でサービス削除 → terraform destroy �
 | 状態の保存 | **メモリのみ**。Floci を再起動/再作成すると作ったリソースは全部消える | Floci を止めたら `mise run floci:reset` で terraform の state も消してからやり直す |
 | ECR / Aurora | Floci の外に**別の Docker コンテナ**（ECR レジストリ、PostgreSQL）を起動し、Floci を止めても残る | `floci:reset` は先に `terraform destroy` してから止める。手で止めるなら先に destroy |
 | ALB への到達 | リスナーのポートをホストに公開する必要がある | `compose.yaml` の `8080:80` |
-| Aurora のポート | 5432 ではなく Floci が割り当てるプロキシポート（例: 7001）を返す | Terraform の出力 `port` を使う |
+| Aurora のポート | 5432 ではなく Floci が割り当てるプロキシポート（例: 7001）を返す | 接続先は Secrets Manager の Secret（`db_secret_arn`）の `host` / `port`。タスクでは環境変数 `DB_HOST` / `DB_PORT` |
 | Terraform の差分 | Floci が一部の属性を読み返さず、毎回差分が出る | 該当 3 箇所に `ignore_changes`（理由コメント付き）。**実 AWS では外すこと** |
 | ecspresso | v2 では設定ファイル最上部（`cluster`）に `tfstate` が使えない | クラスタ名を固定で記載（v3 以降なら参照できる） |
 
@@ -113,6 +113,8 @@ mise run floci:reset   # ecspresso でサービス削除 → terraform destroy �
 （過去の内容は Git の履歴から参照できます）。
 
 実 AWS に持っていくときの主な変更点は [`terraform/README.md`](terraform/README.md) にまとめています。
+
+> **tfstate は機密情報です。** DB パスワードが平文で入るため、`terraform.tfstate` は Git にコミットせず（`.gitignore` 済み）、他人に渡さないでください。詳しくは [`terraform/README.md`](terraform/README.md)。
 
 ## 設計ドキュメント
 

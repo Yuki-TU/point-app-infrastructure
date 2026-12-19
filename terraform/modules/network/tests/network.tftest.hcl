@@ -74,3 +74,25 @@ run "nat_gateway_can_be_enabled" {
     error_message = "NAT 有効でも VPC が作られる必要があります"
   }
 }
+
+# /25 のように小さすぎる CIDR は、サブネット（/24）に分割できないので事前に拒否する。
+run "rejects_vpc_cidr_too_small_to_split" {
+  command = plan
+
+  variables {
+    vpc_cidr = "10.0.0.0/25"
+  }
+
+  expect_failures = [var.vpc_cidr]
+}
+
+# AZ が 9 個以上だと、層ごとのサブネット番号帯が重なるので拒否する。
+run "rejects_more_than_eight_azs" {
+  command = plan
+
+  variables {
+    azs = ["a", "b", "c", "d", "e", "f", "g", "h", "i"]
+  }
+
+  expect_failures = [var.azs]
+}

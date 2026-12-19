@@ -40,15 +40,27 @@ description = "Floci を停止する（作ったリソースは消える。terra
 run = "docker compose down"
 
 [tasks."floci:reset"]
-description = "Floci を停止し、terraform の state も消して、真っさらな状態に戻す"
+description = "ecspresso のサービスと terraform のリソースを片付けて Floci を止め、真っさらな状態に戻す"
 run = '''
+set -u
 # Floci は ECR のレジストリや Aurora(PostgreSQL) を「別の Docker コンテナ」として起動し、Floci を止めても
-# それらは残る。先に terraform destroy で自分のリソースを片付けてから Floci を止める。
-if [ -f terraform/envs/local/terraform.tfstate ] && aws sts get-caller-identity >/dev/null 2>&1; then
+# それらは残る。だから、Floci を止める「前」に自分のリソースを片付ける必要がある。
+if [ -f terraform/envs/local/terraform.tfstate ]; then
+  # Floci が止まっていても片付けられるよう、まず起動する。
+  mise run floci:up || { echo "Floci を起動できませんでした。state は残してあります" >&2; exit 1; }
   # ECS サービスは ecspresso が作ったもので Terraform の管理外。残っていると、タスクが VPC/サブネットを
-  # 使い続けて terraform destroy が終わらないので、先にサービスを削除する。
+  # 使い続けて terraform destroy が終わらないので、先にサービスを削除する（無ければ何もしない）。
   ecspresso --config ecspresso/ecspresso.yml delete --terminate --force || true
-  terraform -chdir=terraform/envs/local destroy -auto-approve || true
+  if ! terraform -chdir=terraform/envs/local destroy -auto-approve; then
+    # 失敗したら state を消さない。state は「何を作ったか」の唯一の記録なので、消すと片付けられなくなる。
+    echo "terraform destroy に失敗しました。state と Floci はそのまま残してあります。原因を直して再実行してください" >&2
+    exit 1
+  fi
+fi
+# ECR のレジストリは Floci の外で動き続けるので、リポジトリが残っていると次の apply が
+# 「already exists」で失敗する。念のため明示的に消す（無ければ何もしない）。
+if aws sts get-caller-identity >/dev/null 2>&1; then
+  aws ecr delete-repository --repository-name point-app/nginx --force >/dev/null 2>&1 || true
 fi
 docker compose down
 rm -f terraform/envs/local/terraform.tfstate terraform/envs/local/terraform.tfstate.backup

@@ -1,5 +1,7 @@
-# AWS プロバイダーの設定。ここだけが「Floci か本物の AWS か」の違いを持つ。
-# 実 AWS で使うときは、`skip_*` / `s3_use_path_style` / `endpoints` ブロック / 固定の access_key を外すだけでよい。
+# AWS プロバイダーの設定。Terraform の中で「Floci か本物の AWS か」の違いを持つのはここだけ。
+# 実 AWS で使うときは、`skip_*` / `s3_use_path_style` / `endpoints` ブロック / 固定の access_key を外す。
+# 注意: リポジトリ直下の mise.toml の [env] も AWS_ENDPOINT_URL とダミー認証を設定している。
+#       provider はこの環境変数も読むので、実 AWS に繋ぐときは [env] も外す（または mise の外で実行する）こと。
 provider "aws" {
   region = "ap-northeast-1"
 

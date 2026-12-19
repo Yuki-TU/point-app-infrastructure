@@ -34,12 +34,21 @@ terraform/
 | 3 層サブネット × 2 AZ | public(ALB) / private-app(ECS) / private-db(Aurora) | 外から直接届く範囲を最小にし、AZ 障害に耐える |
 | DB は外向き通信もしない | private-db のルートテーブルにインターネット向けルートなし | DB が外に出る必要はない。最も閉じた層 |
 | セキュリティグループは「SG → SG」で最小権限 | ALB→タスク→DB の順に、直前の SG からのみ許可 | IP が変わってもタスクが増えても設定不要 |
-| 秘密情報をコードに書かない | `random_password` で生成し Secrets Manager へ。ECS はタスク定義の `secrets` で受け取る | パスワードが Git や環境変数に残らない |
+| 秘密情報をコードに書かない | `random_password` で生成し Secrets Manager へ。ECS はタスク定義の `secrets` で受け取る | パスワードがコードやタスク定義（Git）に残らない（※下の「tfstate は機密」を参照） |
 | 実行ロールは最小権限 | AWS 管理ポリシー + 指定した Secret の読み取りだけ | 侵害時の被害を限定する |
 | 共通タグ | `provider` の `default_tags` に一元管理 | コスト配分や棚卸しがしやすい |
 | 入力の検証 | `variables.tf` に `validation`（AZ は 2 つ以上、CIDR の形式） | 間違いを `plan` の段階で止める |
 | ECR のタグ不変 | `image_tag_mutability = "IMMUTABLE"` | 「同じタグなのに中身が違う」事故を防ぐ |
 | テスト | 各モジュールに `terraform test`（Floci に実際に作って確認） | モジュール単体で動作を保証できる |
+
+## tfstate は機密情報として扱う
+
+`random_password` で生成した DB パスワードと、Secrets Manager に保存する JSON は、**`terraform.tfstate` に平文で入ります**
+（Terraform の仕様）。ecspresso の `tfstate` プラグインもこのファイルを読みます。コンテナの中では `DB_PASSWORD` という環境変数にもなります。
+
+- このリポジトリでは `*.tfstate*` を `.gitignore` で除外している。**コミットしない・他人に渡さない**。
+- チームで使うときは、暗号化した S3 バックエンド（+ ロック）に置き、アクセス権限を絞る。
+- 本番では、パスワードを Terraform に持たせず、RDS/Aurora の `manage_master_user_password = true`（Secrets Manager による自動管理）を検討する。
 
 ## ECS のサービスを Terraform で作らない理由
 
@@ -50,7 +59,10 @@ terraform/
 ## 実 AWS に持っていくときの変更点
 
 1. `provider.tf` の `endpoints { ... }`、`skip_*`、固定の `access_key/secret_key` を削除する（認証は通常の AWS 認証に）。
+   **ルートの `mise.toml` の `[env]`（`AWS_ENDPOINT_URL` とダミー認証）も外す。** Terraform の provider はこの環境変数も読むので、
+   残っていると `endpoints` を消しても Floci に接続し続ける。`ecspresso.yml` のクラスタ名、タスク定義の `awslogs-region` などの固定値も実環境に合わせる。
 2. `modules/aurora` と `modules/ecs-cluster` の `lifecycle { ignore_changes ... }`（Floci 用の回避策）を削除する。
+   これらは再利用するモジュールの中にあるため、`local` と `prod` でモジュールをそのまま共有はできない（削除してから共有する）。
 3. state をローカルではなく S3 バックエンド（+ ロック）に置く。
 4. 次の「学習用の割り切り」を本番向けに戻す:
    - `modules/ecr`: `force_delete = true` → `false`
