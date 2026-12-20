@@ -4,7 +4,7 @@
 
 [tools]
 terraform = "1.17.3"
-ecspresso = "2.8.9"
+ecspresso = "3.0.1"
 awscli = "2.44"
 
 # ---- 環境変数 ----

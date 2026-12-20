@@ -107,7 +107,6 @@ mise run floci:reset   # ecspresso でサービス削除 → terraform destroy �
 | ALB への到達 | リスナーのポートをホストに公開する必要がある | `compose.yaml` の `8080:80` |
 | Aurora のポート | 5432 ではなく Floci が割り当てるプロキシポート（例: 7001）を返す | 接続先は Secrets Manager の Secret（`db_secret_arn`）の `host` / `port`。タスクでは環境変数 `DB_HOST` / `DB_PORT` |
 | Terraform の差分 | Floci が一部の属性を読み返さず、毎回差分が出る | 該当 3 箇所に `ignore_changes`（理由コメント付き）。**実 AWS では外すこと** |
-| ecspresso | v2 では設定ファイル最上部（`cluster`）に `tfstate` が使えない | クラスタ名を固定で記載（v3 以降なら参照できる） |
 
 以前あった CloudFormation / CodePipeline 用のファイルは、この Terraform + ecspresso 構成に置き換えたため削除しました
 （過去の内容は Git の履歴から参照できます）。

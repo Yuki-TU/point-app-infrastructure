@@ -25,8 +25,9 @@ targetGroupArn: tfstate('output.target_group_arn'),
 読めるのは `terraform/envs/local/outputs.tf` に書かれた出力です。**出力名を変えたら、ここも直す**必要があります。
 つまり `terraform apply` を先に実行しておかないと、ecspresso は値を読めません。
 
-> ecspresso v2 では、`ecspresso.yml` の最上部の項目（`cluster` など）には `tfstate` が使えないため、クラスタ名だけ
-> `point-app-local-cluster` を固定で書いています（Terraform の `${name_prefix}-cluster` と同じ）。
+> ecspresso v3 では `ecspresso.yml` の最上部の項目（`cluster` など）でも `tfstate` が使えるため、クラスタ名も
+> Terraform の出力 `cluster_name` から読んでいます。値がテンプレートで始まるときは、YAML として正しくなるよう
+> 全体をクォートします（`cluster: '{{ tfstate `output.cluster_name` }}'`）。v2 ではこの書き方ができず、クラスタ名を固定していました。
 
 ## よく使うコマンド
 

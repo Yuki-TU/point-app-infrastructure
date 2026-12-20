@@ -60,7 +60,7 @@ terraform/
 
 1. `provider.tf` の `endpoints { ... }`、`skip_*`、固定の `access_key/secret_key` を削除する（認証は通常の AWS 認証に）。
    **ルートの `mise.toml` の `[env]`（`AWS_ENDPOINT_URL` とダミー認証）も外す。** Terraform の provider はこの環境変数も読むので、
-   残っていると `endpoints` を消しても Floci に接続し続ける。`ecspresso.yml` のクラスタ名、タスク定義の `awslogs-region` などの固定値も実環境に合わせる。
+   残っていると `endpoints` を消しても Floci に接続し続ける。タスク定義の `awslogs-region` などの固定値も実環境に合わせる。
 2. `modules/aurora` と `modules/ecs-cluster` の `lifecycle { ignore_changes ... }`（Floci 用の回避策）を削除する。
    これらは再利用するモジュールの中にあるため、`local` と `prod` でモジュールをそのまま共有はできない（削除してから共有する）。
 3. state をローカルではなく S3 バックエンド（+ ロック）に置く。
