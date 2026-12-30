@@ -40,6 +40,8 @@ terraform/
 | 入力の検証 | `variables.tf` に `validation`（AZ は 2 つ以上、CIDR の形式） | 間違いを `plan` の段階で止める |
 | ECR のタグ不変 | `image_tag_mutability = "IMMUTABLE"` | 「同じタグなのに中身が違う」事故を防ぐ |
 | テスト | 各モジュールに `terraform test`（Floci に実際に作って確認） | モジュール単体で動作を保証できる |
+- **サブネットは `for_each` + 固定の CIDR 番号**: `azs` は `{ "AZ 名" = 番号 }` で指定する。並び順で作ると、AZ の
+  並べ替えや追加で既存サブネットが作り直されるため。番号（0〜7）は一度決めたら変えず、AZ を足すときは未使用の番号を使う。
 
 ## tfstate は機密情報として扱う
 

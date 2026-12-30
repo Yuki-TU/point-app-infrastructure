@@ -25,7 +25,7 @@ run "setup_network" {
 
   variables {
     name_prefix = "tftest-ecs"
-    azs         = ["ap-northeast-1a", "ap-northeast-1c"]
+    azs         = { "ap-northeast-1a" = 0, "ap-northeast-1c" = 1 }
   }
 }
 

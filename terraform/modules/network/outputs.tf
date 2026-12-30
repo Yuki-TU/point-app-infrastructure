@@ -4,16 +4,16 @@ output "vpc_id" {
 }
 
 output "public_subnet_ids" {
-  description = "パブリックサブネットの ID（azs と同じ順）。ALB を置く"
-  value       = aws_subnet.public[*].id
+  description = "パブリックサブネットの ID（AZ 名の順）。ALB を置く"
+  value       = [for s in aws_subnet.public : s.id]
 }
 
 output "private_app_subnet_ids" {
-  description = "アプリ用プライベートサブネットの ID（azs と同じ順）。ECS を置く"
-  value       = aws_subnet.private_app[*].id
+  description = "アプリ用プライベートサブネットの ID（AZ 名の順）。ECS を置く"
+  value       = [for s in aws_subnet.private_app : s.id]
 }
 
 output "private_db_subnet_ids" {
-  description = "DB 用プライベートサブネットの ID（azs と同じ順）。Aurora を置く"
-  value       = aws_subnet.private_db[*].id
+  description = "DB 用プライベートサブネットの ID（AZ 名の順）。Aurora を置く"
+  value       = [for s in aws_subnet.private_db : s.id]
 }

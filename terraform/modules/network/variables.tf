@@ -21,18 +21,23 @@ variable "vpc_cidr" {
 }
 
 variable "azs" {
-  description = "使うアベイラビリティゾーン（2 つ以上）。サブネットは AZ ごとに作られ、出力の順序もこの順になる"
-  type        = list(string)
+  description = "使う AZ と、そのサブネットの CIDR 番号（0〜7）。番号は一度決めたら変えない（変えるとサブネットが作り直される）"
+  type        = map(number)
 
   validation {
     condition     = length(var.azs) >= 2
     error_message = "azs は 2 つ以上指定してください（1AZ だと障害時にサービスが止まります）。"
   }
 
-  # サブネットの番号帯は層ごとに 8 個ずつ確保している（public 0-7 / app 8-15 / db 16-23）。9 個以上だと重なる。
+  # サブネットの番号帯は層ごとに 8 個ずつ確保している（public 0-7 / app 8-15 / db 16-23）。
   validation {
-    condition     = length(var.azs) <= 8
-    error_message = "azs は 8 つ以下にしてください（サブネットの CIDR が層をまたいで重なります）。"
+    condition     = alltrue([for n in values(var.azs) : n >= 0 && n <= 7 && floor(n) == n])
+    error_message = "azs の番号は 0〜7 の整数にしてください（サブネットの CIDR が層をまたいで重なります）。"
+  }
+
+  validation {
+    condition     = length(distinct(values(var.azs))) == length(var.azs)
+    error_message = "azs の番号は AZ ごとに別の値にしてください（サブネットの CIDR が重複します）。"
   }
 }
 
