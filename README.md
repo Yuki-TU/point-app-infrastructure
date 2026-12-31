@@ -115,6 +115,11 @@ mise run floci:reset   # ecspresso でサービス削除 → terraform destroy �
 
 > **tfstate は機密情報です。** DB パスワードが平文で入るため、`terraform.tfstate` は Git にコミットせず（`.gitignore` 済み）、他人に渡さないでください。詳しくは [`terraform/README.md`](terraform/README.md)。
 
+## 構成図
+
+`terraform/` を変更する PR を出すと、GitHub Actions（[`.github/workflows/diagram.yml`](.github/workflows/diagram.yml)）が
+Terraform のコードから構成図を作ります。実行結果の画面の成果物 `architecture` からダウンロードしてください。
+
 ## 設計ドキュメント
 
 - 設計書: [`docs/superpowers/specs/2026-12-19-terraform-floci-design.md`](docs/superpowers/specs/2026-12-19-terraform-floci-design.md)
