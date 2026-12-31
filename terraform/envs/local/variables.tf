@@ -15,12 +15,10 @@ variable "common_tags" {
 }
 
 variable "azs" {
-  description = "使うアベイラビリティゾーン。可用性のため 2 つ以上必要"
-  type        = list(string)
-  default     = ["ap-northeast-1a", "ap-northeast-1c"]
-
-  validation {
-    condition     = length(var.azs) >= 2
-    error_message = "azs は 2 つ以上指定してください（1AZ だと障害時にサービスが止まります）。"
+  description = "使う AZ と、そのサブネットの CIDR 番号（0〜7）。可用性のため 2 つ以上必要。番号は一度決めたら変えない"
+  type        = map(number)
+  default = {
+    "ap-northeast-1a" = 0
+    "ap-northeast-1c" = 1
   }
 }
