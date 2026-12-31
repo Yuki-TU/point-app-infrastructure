@@ -1,0 +1,41 @@
+# Terraform のコードから構成図を作る。図は PR（または手動実行）の成果物 "architecture" からダウンロードする。
+# 使っているツール: TerraVision https://github.com/patrickchugh/terravision
+name: Architecture diagram
+
+on:
+  pull_request:
+    paths:
+      - 'terraform/**'
+      - '.github/workflows/diagram.yml'
+  workflow_dispatch:
+
+# 図を作るだけなので読み取り権限のみ。AWS の認証情報も Secrets も渡さない。
+permissions:
+  contents: read
+
+jobs:
+  diagram:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      # Action の事前チェックが terraform の有無を見るため必要。
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+
+      # 第三者の Action なのでコミット SHA で固定（v2）。
+      # ただし Action 内で使う Docker イメージ patrickchugh/terravision はタグ指定がなく、常に最新版になる。
+      - uses: patrickchugh/terravision-action@321508c6b4291d49e618f5328144e1065a119b22
+        with:
+          source: terraform/envs/local
+          outfile: architecture
+          format: svg
+          extra-args: --mockcreds # 本物の認証情報なしで plan する
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: architecture
+          path: architecture.svg
+          if-no-files-found: error
