@@ -37,5 +37,6 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: architecture
-          path: architecture.svg
+          # TerraVision は outfile に接尾辞を足す（例: architecture-aws.dot.svg）ので、ワイルドカードで拾う。
+          path: architecture*.svg
           if-no-files-found: error
