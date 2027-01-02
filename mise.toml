@@ -96,3 +96,28 @@ run = "ecspresso --config ecspresso/ecspresso.yml delete --terminate --force"
 [tasks."ecs:status"]
 description = "ecspresso: サービスの状態を表示する"
 run = "ecspresso --config ecspresso/ecspresso.yml status"
+
+[tasks."https:check"]
+description = "DNS レコード、HTTPS の応答、HTTP のリダイレクトを確認する"
+run = '''
+set -euo pipefail
+# Floci を作り直すと認証局も作り直されるので、毎回取り直す。
+curl -sSf http://localhost:4566/_floci/ca.pem -o floci-root-ca.pem
+# 確認先は terraform の出力から読む（domain_name を変えても追従する）。
+URL="$(terraform -chdir=terraform/envs/local output -raw app_url)"
+DOMAIN="${URL#https://}"
+DOMAIN="${DOMAIN%/}"
+IP="$(dig +short +time=2 +tries=1 @127.0.0.1 -p 15353 "$DOMAIN" A)" || { echo "DNS (127.0.0.1:15353) に接続できません。mise run floci:up を確認してください" >&2; exit 1; }
+[ -n "$IP" ] || { echo "DNS が A レコードを返しません" >&2; exit 1; }
+echo "DNS: $DOMAIN -> $IP"
+# -k は使わない。証明書が正しくなければここで失敗する。
+HTTPS_CODE="$(curl -sS --cacert floci-root-ca.pem --resolve "$DOMAIN:443:127.0.0.1" -o /dev/null -w '%{http_code}' "$URL")"
+echo "HTTPS: $HTTPS_CODE"
+[ "$HTTPS_CODE" = "200" ] || { echo "HTTPS が 200 を返しません" >&2; exit 1; }
+REDIRECT="$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --resolve "$DOMAIN:8080:127.0.0.1" "http://$DOMAIN:8080/")"
+echo "HTTP: $REDIRECT"
+case "$REDIRECT" in
+  "301 https://$DOMAIN"*) ;;
+  *) echo "HTTPS へリダイレクトされません" >&2; exit 1 ;;
+esac
+'''

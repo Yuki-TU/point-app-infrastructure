@@ -5,3 +5,4 @@
 ecspresso/*.log
 .floci-data/
 .DS_Store
+floci-root-ca.pem

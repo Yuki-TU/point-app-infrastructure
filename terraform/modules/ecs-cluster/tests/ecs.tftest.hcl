@@ -8,11 +8,13 @@ provider "aws" {
   skip_requesting_account_id  = true
 
   endpoints {
-    ec2   = "http://localhost:4566"
-    elbv2 = "http://localhost:4566"
-    ecs   = "http://localhost:4566"
-    iam   = "http://localhost:4566"
-    logs  = "http://localhost:4566"
+    ec2     = "http://localhost:4566"
+    elbv2   = "http://localhost:4566"
+    route53 = "http://localhost:4566"
+    acm     = "http://localhost:4566"
+    ecs     = "http://localhost:4566"
+    iam     = "http://localhost:4566"
+    logs    = "http://localhost:4566"
   }
 }
 
@@ -29,6 +31,21 @@ run "setup_network" {
   }
 }
 
+# ALB の前提となるホストゾーンと証明書。
+run "setup_dns" {
+  command = apply
+
+  module {
+    source = "../dns"
+  }
+
+  variables {
+    name_prefix = "tftest-ecs"
+    zone_name   = "tftest-ecs.example.com"
+    domain_name = "app.tftest-ecs.example.com"
+  }
+}
+
 run "setup_alb" {
   command = apply
 
@@ -40,6 +57,9 @@ run "setup_alb" {
     name_prefix       = "tftest-ecs"
     vpc_id            = run.setup_network.vpc_id
     public_subnet_ids = run.setup_network.public_subnet_ids
+    certificate_arn   = run.setup_dns.certificate_arn
+    zone_id           = run.setup_dns.zone_id
+    domain_name       = "app.tftest-ecs.example.com"
   }
 }
 

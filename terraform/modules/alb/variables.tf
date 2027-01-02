@@ -24,3 +24,18 @@ variable "health_check_path" {
   type        = string
   default     = "/"
 }
+
+variable "certificate_arn" {
+  description = "HTTPS リスナーに付ける ACM 証明書の ARN（dns モジュールの出力）"
+  type        = string
+}
+
+variable "zone_id" {
+  description = "エイリアスレコードを置くホストゾーンの ID（dns モジュールの出力）"
+  type        = string
+}
+
+variable "domain_name" {
+  description = "ALB に向けるドメイン名。証明書のドメイン名と同じにする"
+  type        = string
+}

@@ -27,6 +27,8 @@ provider "aws" {
     logs           = "http://localhost:4566"
     secretsmanager = "http://localhost:4566"
     sts            = "http://localhost:4566"
+    route53        = "http://localhost:4566"
+    acm            = "http://localhost:4566"
   }
 
   # 全リソースに自動でタグを付ける。どのリソースがこのプロジェクトのものか一目で分かる。
