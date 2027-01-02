@@ -1,6 +1,6 @@
 # Route53 ドメイン設定と HTTPS 対応 設計書
 
-日付: 2027-01-02 / ステータス: レビュー待ち
+日付: 2027-01-02 / ステータス: 実装済み
 
 ## 目的と背景（Why）
 今の学習用環境は、ALB の DNS 名に HTTP でアクセスするだけ。本番と同じ形の「独自ドメイン + HTTPS」を、
@@ -21,11 +21,8 @@ Floci 上で Terraform を使って学ぶ。ドメインは `example.com`（Floc
 - Floci 専用の書き方で、実 AWS では意味が変わるコードを書くこと。
 
 ## 制約と前提
-- Floci 2.3.0（起動中のコンテナで確認）。TLS は `FLOCI_TLS_ENABLED=true` で有効になる。
-- 次の点は Floci のドキュメントに基づくもので、**実機では未確認**。実装の最初に確かめる。
-  - TLS を有効にしても `http://localhost:4566` がそのまま使える。
-  - ALB の HTTPS リスナーとリダイレクトが実際の通信でも動く（リダイレクトはドキュメントの記述が1文だけ）。
-  - 組み込み DNS（コンテナの UDP 53）がエイリアスレコードに答える。
+- `floci/floci:2.8.0` に固定する。2.3.0 は ALB の 443 が平文の HTTP になり、Route53 のレコードに DNS で答えなかった。
+- `FLOCI_TLS_ENABLED=true` と `FLOCI_TLS_HTTPS_PORT=0` の両方が必要（後者は ALB に 443 番を譲る）。
 - Floci は DNS 検証レコードを確認せずに証明書を発行する。**レコードの誤りは Floci では検出できない。**
 - 証明書は Floci 独自の認証局が署名する。認証局の証明書は `http://localhost:4566/_floci/ca.pem` から取る。
 
@@ -49,7 +46,7 @@ client ──:443──> ALB（ACM 証明書で TLS 終端）── HTTP :80 ─
 | `modules/dns`（新規） | ホストゾーン、ACM 証明書、検証レコード、検証完了待ち |
 | `modules/alb` | SG に 443、HTTPS リスナー、80 をリダイレクトに変更、エイリアスレコード |
 | `envs/local` | `dns` の組み込み、provider に `route53` と `acm`、出力 `app_url` |
-| `compose.yaml` | TLS 有効化、`443:443`、`127.0.0.1:15353:53/udp` |
+| `compose.yaml` | 版の固定、TLS の設定、`443:443`、`127.0.0.1:15353:53/udp` |
 | `mise.toml` | 確認用タスク `https:check` |
 
 ecspresso の定義は変えない（ターゲットグループはそのまま）。
