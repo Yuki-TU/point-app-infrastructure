@@ -3,6 +3,7 @@
 #   network ─┬─> alb ──────────────┐
 #            ├─> ecs-cluster <─────┤ (ALB の SG からだけ受け付ける)
 #            └─> aurora <──────────┘ (ECS タスクの SG からだけ受け付ける)
+#   dns ──> alb（ホストゾーンと証明書を渡す）
 #   ecr: 独立（イメージの置き場）
 #
 # 依存関係は「モジュールの出力を別モジュールの入力に渡す」ことで自然に決まり、Terraform が作成順を解決する。
@@ -23,12 +24,22 @@ module "ecr" {
   repository_name = "point-app/nginx"
 }
 
+module "dns" {
+  source      = "../../modules/dns"
+  name_prefix = var.name_prefix
+  zone_name   = var.zone_name
+  domain_name = var.domain_name
+}
+
 module "alb" {
   source            = "../../modules/alb"
   name_prefix       = var.name_prefix
   vpc_id            = module.network.vpc_id
   public_subnet_ids = module.network.public_subnet_ids
   container_port    = local.container_port
+  certificate_arn   = module.dns.certificate_arn
+  zone_id           = module.dns.zone_id
+  domain_name       = var.domain_name
 }
 
 module "aurora" {

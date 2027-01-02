@@ -96,3 +96,17 @@ run = "ecspresso --config ecspresso/ecspresso.yml delete --terminate --force"
 [tasks."ecs:status"]
 description = "ecspresso: サービスの状態を表示する"
 run = "ecspresso --config ecspresso/ecspresso.yml status"
+
+[tasks."https:check"]
+description = "DNS レコード、HTTPS の応答、HTTP のリダイレクトを確認する"
+run = '''
+set -euo pipefail
+# Floci を作り直すと認証局も作り直されるので、毎回取り直す。
+curl -sSf http://localhost:4566/_floci/ca.pem -o floci-root-ca.pem
+DOMAIN="app.example.com"
+IP="$(dig +short @127.0.0.1 -p 15353 "$DOMAIN" A)"
+[ -n "$IP" ] || { echo "DNS が A レコードを返しません" >&2; exit 1; }
+echo "DNS: $DOMAIN -> $IP"
+curl -sSfi --cacert floci-root-ca.pem --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/"
+curl -sSi --resolve "$DOMAIN:8080:127.0.0.1" "http://$DOMAIN:8080/"
+'''

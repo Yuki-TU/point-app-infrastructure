@@ -1,7 +1,9 @@
 # Floci: AWS をローカルで再現するエミュレータ。http://localhost:4566 が AWS の API になる。
 services:
   floci:
-    image: floci/floci:latest
+    # バージョンを固定する。ALB の HTTPS 終端は 2.4.0、Route53 の DNS 応答は 2.6.0 頃からの機能で、
+    # 古いイメージが手元に残っていると動かないため。
+    image: floci/floci:2.8.0
     ports:
       - "4566:4566"
       # ALB のリスナー(80番)。Floci は ALB のポートを自分の中で待ち受けるので、ホストに公開しないと
@@ -13,8 +15,10 @@ services:
       # 5353 は macOS の mDNS が使うので 15353 にしている。外部に公開しないよう 127.0.0.1 だけで待ち受ける。
       - "127.0.0.1:15353:53/udp"
     environment:
-      # TLS を有効にする。平文の http://localhost:4566 も引き続き使える。
+      # ALB の HTTPS リスナーで TLS を終端するために必要。平文の http://localhost:4566 も引き続き使える。
       FLOCI_TLS_ENABLED: "true"
+      # TLS を有効にすると Floci 自身も 443 番を使い、ALB の 443 番に通信が流れなくなる。0 にして ALB に譲る。
+      FLOCI_TLS_HTTPS_PORT: "0"
     volumes:
       # ECS / RDS は Floci が「本物の Docker コンテナ」として起動する。
       # そのため Floci から Docker を操作できるよう、Docker ソケットを渡す。

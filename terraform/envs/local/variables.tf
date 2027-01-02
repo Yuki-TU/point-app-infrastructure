@@ -22,3 +22,15 @@ variable "azs" {
     "ap-northeast-1c" = 1
   }
 }
+
+variable "zone_name" {
+  description = "Route53 のホストゾーンのドメイン名。Floci では所有していないドメインも使える"
+  type        = string
+  default     = "example.com"
+}
+
+variable "domain_name" {
+  description = "アプリを公開するドメイン名。zone_name のサブドメインにする"
+  type        = string
+  default     = "app.example.com"
+}

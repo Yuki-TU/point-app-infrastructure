@@ -45,3 +45,8 @@ output "db_secret_arn" {
   description = "DB 接続情報（Secrets Manager）の ARN。値そのものではなく ARN のみ"
   value       = module.aurora.secret_arn
 }
+
+output "app_url" {
+  description = "アプリの URL"
+  value       = "https://${var.domain_name}/"
+}
