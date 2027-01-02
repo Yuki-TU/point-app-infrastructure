@@ -34,6 +34,20 @@ run "creates_zone_and_validated_certificate" {
     condition     = length(aws_route53_record.validation) == 1
     error_message = "DNS 検証レコードが作られていません"
   }
+  # Floci は検証レコードを確認しないので、ACM の指定どおりかをここで確かめる。
+  assert {
+    condition = alltrue([
+      for o in aws_acm_certificate.this.domain_validation_options :
+      aws_route53_record.validation[o.domain_name].name == trimsuffix(o.resource_record_name, ".") &&
+      aws_route53_record.validation[o.domain_name].type == o.resource_record_type &&
+      contains(aws_route53_record.validation[o.domain_name].records, o.resource_record_value)
+    ])
+    error_message = "検証レコードが ACM の指定と一致しません"
+  }
+  assert {
+    condition     = length(output.name_servers) > 0
+    error_message = "ネームサーバーが出力されていません"
+  }
 }
 
 run "rejects_domain_outside_zone" {

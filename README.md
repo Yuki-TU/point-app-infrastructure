@@ -45,7 +45,9 @@
 ## 前提
 
 - Docker（Docker Desktop など）が起動していること
-- ホストの 443・8080・4566 番（TCP）と 15353 番（UDP）が空いていること
+- ホストの 443・8080・4566 番（TCP）と 15353 番（UDP）が空いていること（次の 2 つで何も表示されなければ空いています）
+  - `lsof -nP -iTCP:443 -sTCP:LISTEN`
+  - `lsof -nP -iUDP:15353`
 - [mise](https://mise.jdx.dev/)（terraform / ecspresso / awscli のバージョンを固定して入れてくれます）
 
 ## クイックスタート
@@ -75,7 +77,7 @@ mise run https:check
 
 ### HTTPS の確認で何をしているか
 
-`https:check` は、次の 3 つを順に実行します。
+`https:check` は、次のことを順に確認します（以下は主なコマンド）。
 
 ```bash
 # Floci の認証局（ルート CA）の証明書を取る。公開情報だけで、秘密鍵は含まれない
@@ -84,6 +86,8 @@ curl -sSf http://localhost:4566/_floci/ca.pem -o floci-root-ca.pem
 dig @127.0.0.1 -p 15353 app.example.com A
 # 認証局と接続先を指定して HTTPS でアクセスする
 curl -i --cacert floci-root-ca.pem --resolve app.example.com:443:127.0.0.1 https://app.example.com/
+# HTTP は 301 で HTTPS へ転送されることを確認する（ホストの 8080 が ALB の 80）
+curl -i --resolve app.example.com:8080:127.0.0.1 http://app.example.com:8080/
 ```
 
 | 指定 | 意味 |
@@ -121,7 +125,10 @@ mise run floci:reset   # ecspresso でサービス削除 → terraform destroy �
 ```
 
 > **以前の環境が残っている場合**: Floci のイメージや設定が変わるとリソースは消えて、tfstate だけが残ります。
-> この変更を取り込む前に `mise run floci:reset` を実行してください。
+> この変更を取り込む前に `mise run floci:reset` を実行してください。取り込んだ後に気付いた場合は、`floci:reset` のあとに
+> `docker ps -a` で古い `floci-aws-*` コンテナ（ECR のレジストリや PostgreSQL）が残っていないか確認してください。
+> `apply` が `RepositoryAlreadyExistsException` で止まる場合は、`aws ecr delete-repository --repository-name point-app/nginx --force` を
+> 実行してから、もう一度 `apply` します（残ったレジストリに古いリポジトリがあるためです）。
 
 ## 注意: Floci と実 AWS の違い
 
@@ -132,7 +139,7 @@ mise run floci:reset   # ecspresso でサービス削除 → terraform destroy �
 | 後片付けの順序 | ECS サービスは ecspresso が作るので Terraform の管理外。残したまま `terraform destroy` すると終わらない | `floci:reset` が先に `ecs:delete` を実行する。手動なら `mise run ecs:delete` → destroy の順 |
 | 状態の保存 | **メモリのみ**。Floci を再起動/再作成すると作ったリソースは全部消える | Floci を止めたら `mise run floci:reset` で terraform の state も消してからやり直す |
 | ECR / Aurora | Floci の外に**別の Docker コンテナ**（ECR レジストリ、PostgreSQL）を起動し、Floci を止めても残る | `floci:reset` は先に `terraform destroy` してから止める。手で止めるなら先に destroy |
-| ALB への到達 | リスナーのポートをホストに公開する必要がある | `compose.yaml` の `443:443` と `8080:80` |
+| ALB への到達 | リスナーのポートをホストに公開する必要がある | `compose.yaml` の `127.0.0.1:443:443` と `8080:80` |
 | ドメイン | 所有していない `example.com` でもゾーンと証明書を作れる | 実 AWS では自分のドメインが必要 |
 | 証明書の検証 | 検証レコードを**確認せずに**発行する | レコードが間違っていても成功するので、実 AWS で通る保証にはならない |
 | 認証局 | Floci 独自の認証局が署名する。Floci を作り直すと認証局も変わる | `--cacert` で指定する（`https:check` は毎回取り直す） |
@@ -153,3 +160,5 @@ mise run floci:reset   # ecspresso でサービス削除 → terraform destroy �
 
 - 設計書: [`docs/superpowers/specs/2026-12-19-terraform-floci-design.md`](docs/superpowers/specs/2026-12-19-terraform-floci-design.md)
 - 実装計画: [`docs/superpowers/plans/2026-12-19-terraform-floci.md`](docs/superpowers/plans/2026-12-19-terraform-floci.md)
+- HTTPS 対応の設計書: [`docs/superpowers/specs/2027-01-02-route53-https-design.md`](docs/superpowers/specs/2027-01-02-route53-https-design.md)
+- HTTPS 対応の実装計画: [`docs/superpowers/plans/2027-01-02-route53-https.md`](docs/superpowers/plans/2027-01-02-route53-https.md)

@@ -2,7 +2,7 @@
 # 名前を変えると ecspresso 側の設定も壊れるので、変更するときは両方そろえること。
 
 output "alb_dns_name" {
-  description = "ALB の DNS 名（ブラウザ/curl でアクセスする先）"
+  description = "ALB の DNS 名。アクセスには app_url を使う（この名前は証明書の対象外）"
   value       = module.alb.alb_dns_name
 }
 
@@ -49,4 +49,9 @@ output "db_secret_arn" {
 output "app_url" {
   description = "アプリの URL"
   value       = "https://${var.domain_name}/"
+}
+
+output "name_servers" {
+  description = "ホストゾーンのネームサーバー（実 AWS ではドメインの登録先に設定する）"
+  value       = module.dns.name_servers
 }

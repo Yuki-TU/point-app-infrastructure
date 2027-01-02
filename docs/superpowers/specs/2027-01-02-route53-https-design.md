@@ -46,7 +46,7 @@ client ──:443──> ALB（ACM 証明書で TLS 終端）── HTTP :80 ─
 | `modules/dns`（新規） | ホストゾーン、ACM 証明書、検証レコード、検証完了待ち |
 | `modules/alb` | SG に 443、HTTPS リスナー、80 をリダイレクトに変更、エイリアスレコード |
 | `envs/local` | `dns` の組み込み、provider に `route53` と `acm`、出力 `app_url` |
-| `compose.yaml` | 版の固定、TLS の設定、`443:443`、`127.0.0.1:15353:53/udp` |
+| `compose.yaml` | 版の固定、TLS の設定、`127.0.0.1:443:443`、`127.0.0.1:15353:53/udp` |
 | `mise.toml` | 確認用タスク `https:check` |
 
 ecspresso の定義は変えない（ターゲットグループはそのまま）。

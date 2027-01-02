@@ -80,4 +80,16 @@ run "creates_alb_listener_and_ip_target_group" {
     condition     = aws_route53_record.alias.type == "A"
     error_message = "エイリアスレコードがありません"
   }
+  assert {
+    condition     = aws_lb_listener.https.certificate_arn == run.setup_dns.certificate_arn && aws_lb_listener.https.default_action[0].target_group_arn == aws_lb_target_group.this.arn
+    error_message = "HTTPS リスナーの証明書か転送先が違います"
+  }
+  assert {
+    condition     = aws_lb_listener.http.default_action[0].redirect[0].port == "443" && aws_lb_listener.http.default_action[0].redirect[0].protocol == "HTTPS" && aws_lb_listener.http.default_action[0].redirect[0].status_code == "HTTP_301"
+    error_message = "リダイレクトの内容が違います"
+  }
+  assert {
+    condition     = aws_route53_record.alias.name == "app.tftest.example.com" && one(aws_route53_record.alias.alias).name == aws_lb.this.dns_name
+    error_message = "エイリアスレコードの向き先が違います"
+  }
 }
